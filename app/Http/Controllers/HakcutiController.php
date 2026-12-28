@@ -97,7 +97,20 @@ class HakcutiController extends Controller
         $karyawan = DB::table('karyawan')->orderBy('nama_lengkap')->get();
         $jeniscuti = DB::table('hrd_jeniscuti')->orderBy('nama_cuti')->get();
 
-        return view('hakcuti.edit', compact('hakcuti', 'karyawan', 'jeniscuti'));
+        $cuti_terpakai = 0;
+        $sisa_cuti = 0;
+        if ($hakcuti) {
+            $cuti_terpakai = 0 + DB::table('pengajuan_izin')
+                ->where('nik', $hakcuti->nik)
+                ->where('status', 'c')
+                ->where('status_approved', 1)
+                ->where('jenis_cuti', $hakcuti->kode_cuti)
+                ->whereYear('tgl_izin', $hakcuti->tahun)
+                ->sum(DB::raw('COALESCE(jmlhari, 0)'));
+            $sisa_cuti = max(0, (0 + $hakcuti->jml_hari) - $cuti_terpakai);
+        }
+
+        return view('hakcuti.edit', compact('hakcuti', 'karyawan', 'jeniscuti', 'cuti_terpakai', 'sisa_cuti'));
     }
 
     public function update($id, Request $request)
@@ -105,7 +118,20 @@ class HakcutiController extends Controller
         $nik = $request->nik;
         $kode_cuti = $request->kode_cuti;
         $tahun = $request->tahun;
-        $jml_hari = $request->jml_hari;
+
+        $cuti_terpakai = 0 + DB::table('pengajuan_izin')
+            ->where('nik', $nik)
+            ->where('status', 'c')
+            ->where('status_approved', 1)
+            ->where('jenis_cuti', $kode_cuti)
+            ->whereYear('tgl_izin', $tahun)
+            ->sum(DB::raw('COALESCE(jmlhari, 0)'));
+
+        if ($request->input('edit_target') === 'sisa' && $request->filled('sisa_cuti')) {
+            $jml_hari = $cuti_terpakai + max(0, 0 + $request->sisa_cuti);
+        } else {
+            $jml_hari = max(0, 0 + $request->jml_hari);
+        }
 
         $data = [
             'nik' => $nik,
