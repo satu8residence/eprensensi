@@ -92,7 +92,9 @@
                                             <th>Nama Karyawan</th>
                                             <th>Jenis Cuti</th>
                                             <th>Tahun</th>
-                                            <th>Jumlah Hari</th>
+                                            <th>Jatah Cuti</th>
+                                            <th>Cuti Terpakai</th>
+                                            <th>Sisa Cuti</th>
                                             <th>Aksi</th>
                                         </tr>
                                     </thead>
@@ -105,6 +107,12 @@
                                             <td>{{ $d->nama_cuti }}</td>
                                             <td>{{ $d->tahun }}</td>
                                             <td>{{ $d->jml_hari }} Hari</td>
+                                            <td>{{ $d->cuti_terpakai }} Hari</td>
+                                            <td>
+                                                <span class="badge {{ $d->sisa_cuti > 0 ? 'bg-success text-white' : 'bg-danger text-white' }}">
+                                                    {{ $d->sisa_cuti }} Hari
+                                                </span>
+                                            </td>
                                             <td>
                                                 <div class="btn-group">
                                                     <a href="#" class="edit btn btn-info btn-sm" data-id="{{ $d->id }}">

@@ -30,6 +30,25 @@ class HakcutiController extends Controller
             ->orderBy('karyawan.nama_lengkap')
             ->get();
 
+        $cutiTerpakaiRows = DB::table('pengajuan_izin')
+            ->selectRaw('nik, jenis_cuti, YEAR(tgl_izin) as tahun, SUM(COALESCE(jmlhari, 0)) as total_terpakai')
+            ->where('status', 'c')
+            ->where('status_approved', 1)
+            ->whereNotNull('jenis_cuti')
+            ->groupBy('nik', 'jenis_cuti', DB::raw('YEAR(tgl_izin)'))
+            ->get();
+
+        $cutiTerpakaiMap = [];
+        foreach ($cutiTerpakaiRows as $row) {
+            $cutiTerpakaiMap[$row->nik][$row->jenis_cuti][(int) $row->tahun] = 0 + $row->total_terpakai;
+        }
+
+        foreach ($hakcuti as $d) {
+            $terpakai = $cutiTerpakaiMap[$d->nik][$d->kode_cuti][(int) $d->tahun] ?? 0;
+            $d->cuti_terpakai = $terpakai;
+            $d->sisa_cuti = max(0, (0 + $d->jml_hari) - $terpakai);
+        }
+
         $karyawan = DB::table('karyawan')->orderBy('nama_lengkap')->get();
         $jeniscuti = DB::table('hrd_jeniscuti')->orderBy('nama_cuti')->get();
 
