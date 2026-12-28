@@ -176,8 +176,11 @@ Route::middleware(['auth:user'])->group(function () {
     Route::post('/konfigurasi/updatejamkerja', [KonfigurasiController::class, 'updatejamkerja']);
     Route::post('/konfigurasi/{kode_jam_kerja}/delete', [KonfigurasiController::class, 'deletejamkerja']);
 
-    // Set Jadwal Shift Karyawan (Weekly Shift Schedule)
+    // Set Jadwal Shift Karyawan (Bulanan Excel & Mingguan CSV)
     Route::get('/konfigurasi/setjadwal', [SetjadwalController::class, 'index']);
+    Route::get('/konfigurasi/setjadwal/download-template-bulanan', [SetjadwalController::class, 'downloadTemplateBulanan']);
+    Route::post('/konfigurasi/setjadwal/store-bulanan', [SetjadwalController::class, 'storeBulanan']);
+    Route::post('/konfigurasi/setjadwal/delete-bulanan', [SetjadwalController::class, 'deleteBulanan']);
     Route::post('/konfigurasi/setjadwal/store', [SetjadwalController::class, 'store']);
     Route::get('/konfigurasi/setjadwal/download-template', [SetjadwalController::class, 'downloadTemplate']);
     Route::post('/konfigurasi/setjadwal/{kode_setjadwal}/delete', [SetjadwalController::class, 'delete']);

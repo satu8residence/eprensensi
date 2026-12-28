@@ -42,13 +42,16 @@ class KaryawanController extends Controller
 
         foreach ($karyawan as $k) {
             $cek_by_date = DB::table('konfigurasi_jk_karyawan_by_date')
-                ->join('jam_kerja', 'konfigurasi_jk_karyawan_by_date.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
+                ->leftJoin('jam_kerja', 'konfigurasi_jk_karyawan_by_date.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
+                ->select('konfigurasi_jk_karyawan_by_date.kode_jam_kerja', 'jam_kerja.nama_jam_kerja')
                 ->where('nik', $k->nik)
                 ->where('tanggal', date('Y-m-d'))
                 ->first();
-                
+
             if ($cek_by_date) {
-                $k->nama_jadwal = $cek_by_date->nama_jam_kerja;
+                $k->nama_jadwal = strtoupper($cek_by_date->kode_jam_kerja) === 'OFF'
+                    ? 'OFF (Libur)'
+                    : ($cek_by_date->nama_jam_kerja ?? $cek_by_date->kode_jam_kerja);
             } else {
                 $cek_daily = DB::table('konfigurasi_jk_karyawan')
                     ->join('jam_kerja', 'konfigurasi_jk_karyawan.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
@@ -199,7 +202,8 @@ class KaryawanController extends Controller
 
         // Fetch custom date configurations
         $date_schedules = DB::table('konfigurasi_jk_karyawan_by_date')
-            ->join('jam_kerja', 'konfigurasi_jk_karyawan_by_date.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
+            ->leftJoin('jam_kerja', 'konfigurasi_jk_karyawan_by_date.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
+            ->select('konfigurasi_jk_karyawan_by_date.*', 'jam_kerja.nama_jam_kerja', 'jam_kerja.jam_masuk', 'jam_kerja.jam_pulang')
             ->where('nik', $nik)
             ->orderBy('tanggal', 'desc')
             ->get();

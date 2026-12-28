@@ -16,8 +16,11 @@
     <div class="col">
         <div class="alert alert-danger" role="alert">
             <h4 class="alert-title">Warning</h4>
-            <p>Maaf, Tidak Ada Jadwal Kerja Untuk Anda Saat Ini, Silahkan Hubungi PIC
-            </p>
+            @if (!empty($is_off))
+            <p>Maaf, Hari Ini Jadwal Anda <strong>OFF (Libur)</strong>. Jika Ada Kendala Silahkan Hubungi PIC</p>
+            @else
+            <p>Maaf, Tidak Ada Jadwal Kerja Untuk Anda Saat Ini, Silahkan Hubungi PIC</p>
+            @endif
         </div>
     </div>
 </div>

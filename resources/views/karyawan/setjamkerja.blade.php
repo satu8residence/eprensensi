@@ -101,6 +101,7 @@
                                 <label class="form-label">Pilih Jam Kerja / Shift</label>
                                 <select name="kode_jam_kerja" class="form-select" required>
                                     <option value="">Pilih Jam Kerja</option>
+                                    <option value="OFF">OFF (Libur / Tidak Masuk)</option>
                                     @foreach ($jamkerja as $j)
                                     <option value="{{ $j->kode_jam_kerja }}">
                                         {{ $j->nama_jam_kerja }} ({{ date('H:i', strtotime($j->jam_masuk)) }} - {{ date('H:i', strtotime($j->jam_pulang)) }})
@@ -131,7 +132,13 @@
                             <tr>
                                 <td>{{ $loop->iteration }}</td>
                                 <td>{{ date('d-m-Y', strtotime($d->tanggal)) }}</td>
-                                <td>{{ $d->nama_jam_kerja }} ({{ date('H:i', strtotime($d->jam_masuk)) }} - {{ date('H:i', strtotime($d->jam_pulang)) }})</td>
+                                <td>
+                                    @if (strtoupper($d->kode_jam_kerja) === 'OFF')
+                                        <span class="badge bg-danger text-white">OFF (Libur)</span>
+                                    @else
+                                        {{ $d->nama_jam_kerja ?? $d->kode_jam_kerja }} ({{ date('H:i', strtotime($d->jam_masuk)) }} - {{ date('H:i', strtotime($d->jam_pulang)) }})
+                                    @endif
+                                </td>
                                 <td>
                                     <form action="/karyawan/setjamkerja/{{ $d->id }}/deletebydate" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus jadwal khusus tanggal ini?')">
                                         @csrf

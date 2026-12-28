@@ -224,7 +224,12 @@ class PresensiController extends Controller
 
         //Jika Belum Memiliki Jadwal
         if (($jadwal == null || empty($jadwal->kode_jam_kerja)) && empty($cekminggumasuk)) {
-            return view('presensi.notifjadwal');
+            $is_off = DB::table('konfigurasi_jk_karyawan_by_date')
+                ->where('nik', $nik)
+                ->where('tanggal', $hariini)
+                ->whereRaw('UPPER(kode_jam_kerja) = "OFF"')
+                ->exists();
+            return view('presensi.notifjadwal', compact('is_off'));
         }
 
         $jam_kerja = DB::table('jam_kerja')->where('kode_jam_kerja', $jadwal->kode_jam_kerja)->first();
@@ -351,6 +356,16 @@ class PresensiController extends Controller
         }
 
         if ($jadwal == null) {
+            $cek_off_today = DB::table('konfigurasi_jk_karyawan_by_date')
+                ->where('nik', $nik)
+                ->where('tanggal', $tgl_presensi)
+                ->whereRaw('UPPER(kode_jam_kerja) = "OFF"')
+                ->exists();
+            if ($cek_off_today) {
+                echo "error|Maaf, Hari Ini Jadwal Anda OFF (Libur)|" . $ket;
+                return;
+            }
+
             $jadwal = DB::table('jadwal_kerja_detail')
                 ->join('jadwal_kerja', 'jadwal_kerja_detail.kode_jadwal', '=', 'jadwal_kerja.kode_jadwal')
                 ->where('hari', $hariini)
@@ -1400,6 +1415,29 @@ class PresensiController extends Controller
 
         $jadwal = $this->getJamKerjaKaryawan($nik, $tgl_presensi, $hariini);
 
+        if ($jadwal == null && $status_scan == 1) {
+            $ceklastpresensi_lintashari = DB::table('presensi')
+                ->join('jam_kerja', 'presensi.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
+                ->where('presensi.nik', $nik)
+                ->where('presensi.tgl_presensi', $lastday)
+                ->whereNotNull('presensi.jam_in')
+                ->whereNull('presensi.jam_out')
+                ->where('jam_kerja.lintashari', '1')
+                ->first();
+            if ($ceklastpresensi_lintashari != null) {
+                $jadwal = (object) [
+                    'kode_jadwal' => $ceklastpresensi_lintashari->kode_jadwal,
+                    'kode_jam_kerja' => $ceklastpresensi_lintashari->kode_jam_kerja,
+                    'hari' => $hariini,
+                    'nama_jadwal' => 'Lintas Hari',
+                ];
+            }
+        }
+
+        if ($jadwal == null) {
+            echo "error|Maaf, Tidak Ada Jadwal Kerja / Hari Ini OFF|" . ($status_scan == 1 ? 'out' : 'in');
+            return;
+        }
 
         $jam_kerja = DB::table('jam_kerja')->where('kode_jam_kerja', $jadwal->kode_jam_kerja)->first();
         $lintashari  = $jam_kerja->lintashari;
@@ -1560,6 +1598,9 @@ class PresensiController extends Controller
             ->where('tanggal', $tanggal)
             ->first();
         if ($cek_by_date != null) {
+            if (strtoupper(trim($cek_by_date->kode_jam_kerja)) === 'OFF') {
+                return null;
+            }
             return (object) [
                 'nama_jadwal' => 'Jadwal Khusus Tanggal',
                 'kode_cabang' => 'PST',
