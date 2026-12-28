@@ -78,7 +78,7 @@ class PengajuanizinController extends Controller
             $jatah_cuti = $cuti_tahunan != null ? $cuti_tahunan->jml_hari : 12;
         }
 
-        $cuti_terpakai = DB::table('pengajuan_izin')
+        $cuti_terpakai_izin = DB::table('pengajuan_izin')
             ->where('nik', $nik)
             ->where('status', 'c')
             ->where('status_approved', 1)
@@ -86,6 +86,11 @@ class PengajuanizinController extends Controller
             ->whereYear('tgl_izin', $tahun_ini)
             ->sum('jmlhari');
 
+        $cuti_terpakai_tambahan = ($hak_cuti && isset($hak_cuti->cuti_terpakai_tambahan))
+            ? (0 + $hak_cuti->cuti_terpakai_tambahan)
+            : 0;
+
+        $cuti_terpakai = max(0, $cuti_terpakai_izin + $cuti_terpakai_tambahan);
         $sisa_cuti = max(0, $jatah_cuti - $cuti_terpakai);
 
         $mastercuti = DB::table('hrd_jeniscuti')->get();

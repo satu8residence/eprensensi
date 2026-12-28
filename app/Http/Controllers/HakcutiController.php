@@ -5,9 +5,21 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Schema;
 
 class HakcutiController extends Controller
 {
+    private function getTerpakaiIzin($nik, $kode_cuti, $tahun): int|float
+    {
+        return 0 + DB::table('pengajuan_izin')
+            ->where('nik', $nik)
+            ->where('status', 'c')
+            ->where('status_approved', 1)
+            ->where('jenis_cuti', $kode_cuti)
+            ->whereYear('tgl_izin', $tahun)
+            ->sum(DB::raw('COALESCE(jmlhari, 0)'));
+    }
+
     public function index(Request $request)
     {
         $nama_lengkap = $request->nama_lengkap;
@@ -44,7 +56,9 @@ class HakcutiController extends Controller
         }
 
         foreach ($hakcuti as $d) {
-            $terpakai = $cutiTerpakaiMap[$d->nik][$d->kode_cuti][(int) $d->tahun] ?? 0;
+            $terpakaiIzin = $cutiTerpakaiMap[$d->nik][$d->kode_cuti][(int) $d->tahun] ?? 0;
+            $terpakaiTambahan = isset($d->cuti_terpakai_tambahan) ? (0 + $d->cuti_terpakai_tambahan) : 0;
+            $terpakai = max(0, $terpakaiIzin + $terpakaiTambahan);
             $d->cuti_terpakai = $terpakai;
             $d->sisa_cuti = max(0, (0 + $d->jml_hari) - $terpakai);
         }
@@ -60,7 +74,15 @@ class HakcutiController extends Controller
         $nik = $request->nik;
         $kode_cuti = $request->kode_cuti;
         $tahun = $request->tahun;
-        $jml_hari = $request->jml_hari;
+
+        $terpakai_izin = $this->getTerpakaiIzin($nik, $kode_cuti, $tahun);
+        $input_terpakai = $request->filled('cuti_terpakai') ? max(0, 0 + $request->cuti_terpakai) : $terpakai_izin;
+
+        if ($request->input('input_target') === 'sisa' && $request->filled('sisa_cuti')) {
+            $jml_hari = $input_terpakai + max(0, 0 + $request->sisa_cuti);
+        } else {
+            $jml_hari = max(0, 0 + $request->jml_hari);
+        }
 
         $data = [
             'nik' => $nik,
@@ -70,6 +92,10 @@ class HakcutiController extends Controller
             'created_at' => now(),
             'updated_at' => now()
         ];
+
+        if (Schema::hasColumn('hrd_hak_cuti', 'cuti_terpakai_tambahan')) {
+            $data['cuti_terpakai_tambahan'] = $input_terpakai - $terpakai_izin;
+        }
 
         // Cek duplicate
         $cek = DB::table('hrd_hak_cuti')
@@ -100,13 +126,9 @@ class HakcutiController extends Controller
         $cuti_terpakai = 0;
         $sisa_cuti = 0;
         if ($hakcuti) {
-            $cuti_terpakai = 0 + DB::table('pengajuan_izin')
-                ->where('nik', $hakcuti->nik)
-                ->where('status', 'c')
-                ->where('status_approved', 1)
-                ->where('jenis_cuti', $hakcuti->kode_cuti)
-                ->whereYear('tgl_izin', $hakcuti->tahun)
-                ->sum(DB::raw('COALESCE(jmlhari, 0)'));
+            $terpakai_izin = $this->getTerpakaiIzin($hakcuti->nik, $hakcuti->kode_cuti, $hakcuti->tahun);
+            $terpakai_tambahan = isset($hakcuti->cuti_terpakai_tambahan) ? (0 + $hakcuti->cuti_terpakai_tambahan) : 0;
+            $cuti_terpakai = max(0, $terpakai_izin + $terpakai_tambahan);
             $sisa_cuti = max(0, (0 + $hakcuti->jml_hari) - $cuti_terpakai);
         }
 
@@ -119,16 +141,11 @@ class HakcutiController extends Controller
         $kode_cuti = $request->kode_cuti;
         $tahun = $request->tahun;
 
-        $cuti_terpakai = 0 + DB::table('pengajuan_izin')
-            ->where('nik', $nik)
-            ->where('status', 'c')
-            ->where('status_approved', 1)
-            ->where('jenis_cuti', $kode_cuti)
-            ->whereYear('tgl_izin', $tahun)
-            ->sum(DB::raw('COALESCE(jmlhari, 0)'));
+        $terpakai_izin = $this->getTerpakaiIzin($nik, $kode_cuti, $tahun);
+        $input_terpakai = $request->filled('cuti_terpakai') ? max(0, 0 + $request->cuti_terpakai) : $terpakai_izin;
 
         if ($request->input('edit_target') === 'sisa' && $request->filled('sisa_cuti')) {
-            $jml_hari = $cuti_terpakai + max(0, 0 + $request->sisa_cuti);
+            $jml_hari = $input_terpakai + max(0, 0 + $request->sisa_cuti);
         } else {
             $jml_hari = max(0, 0 + $request->jml_hari);
         }
@@ -140,6 +157,10 @@ class HakcutiController extends Controller
             'jml_hari' => $jml_hari,
             'updated_at' => now()
         ];
+
+        if (Schema::hasColumn('hrd_hak_cuti', 'cuti_terpakai_tambahan')) {
+            $data['cuti_terpakai_tambahan'] = $input_terpakai - $terpakai_izin;
+        }
 
         // Cek duplicate
         $cek = DB::table('hrd_hak_cuti')

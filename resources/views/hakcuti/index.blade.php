@@ -200,11 +200,24 @@
                             </div>
                         </div>
                     </div>
+                    <input type="hidden" name="input_target" id="input_target" value="jatah">
                     <div class="row">
-                        <div class="col-12">
+                        <div class="col-4">
                             <div class="form-group mb-3">
-                                <label class="form-label">Jumlah Hari Cuti (Quota Kustom)</label>
-                                <input type="number" id="jml_hari" class="form-control" name="jml_hari" placeholder="Contoh: 12">
+                                <label class="form-label">Jatah Cuti</label>
+                                <input type="number" min="0" id="jml_hari" class="form-control" name="jml_hari" value="12" placeholder="Contoh: 12">
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="form-group mb-3">
+                                <label class="form-label">Cuti Terpakai</label>
+                                <input type="number" min="0" id="cuti_terpakai" class="form-control" name="cuti_terpakai" value="0" placeholder="Contoh: 0">
+                            </div>
+                        </div>
+                        <div class="col-4">
+                            <div class="form-group mb-3">
+                                <label class="form-label">Sisa Cuti</label>
+                                <input type="number" min="0" id="sisa_cuti" class="form-control" name="sisa_cuti" value="12" placeholder="Contoh: 12">
                             </div>
                         </div>
                     </div>
@@ -249,6 +262,20 @@
     $(function() {
         $("#btnTambahHakCuti").click(function() {
             $("#modal-inputhakcuti").modal("show");
+        });
+
+        $("#sisa_cuti").on("input", function() {
+            $("#input_target").val("sisa");
+            var terpakai = Math.max(0, Number($("#cuti_terpakai").val()) || 0);
+            var sisa = Math.max(0, Number($(this).val()) || 0);
+            $("#jml_hari").val(terpakai + sisa);
+        });
+
+        $("#jml_hari, #cuti_terpakai").on("input", function() {
+            $("#input_target").val("jatah");
+            var terpakai = Math.max(0, Number($("#cuti_terpakai").val()) || 0);
+            var jatah = Math.max(0, Number($("#jml_hari").val()) || 0);
+            $("#sisa_cuti").val(Math.max(0, jatah - terpakai));
         });
 
         $(".edit").click(function() {

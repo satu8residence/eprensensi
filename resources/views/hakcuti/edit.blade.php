@@ -52,8 +52,8 @@
         </div>
         <div class="col-4">
             <div class="form-group mb-3">
-                <label class="form-label">Terpakai</label>
-                <input type="number" id="cuti_terpakai_edit" value="{{ $cuti_terpakai }}" class="form-control bg-light" readonly>
+                <label class="form-label">Cuti Terpakai</label>
+                <input type="number" min="0" id="cuti_terpakai_edit" value="{{ $cuti_terpakai }}" class="form-control" name="cuti_terpakai" placeholder="Contoh: 0">
             </div>
         </div>
         <div class="col-4">
@@ -63,7 +63,7 @@
             </div>
         </div>
     </div>
-    <small class="text-muted d-block mb-3">Anda bisa mengubah <strong>Sisa Cuti</strong> atau <strong>Jatah Cuti</strong> — keduanya akan menyesuaikan otomatis berdasarkan jumlah cuti terpakai.</small>
+    <small class="text-muted d-block mb-3">Anda bisa mengedit <strong>Jatah Cuti</strong>, <strong>Cuti Terpakai</strong>, maupun <strong>Sisa Cuti</strong> — nilainya akan menyesuaikan otomatis.</small>
 
     <div class="row mt-2">
         <div class="col-12">
@@ -83,18 +83,25 @@
 
 <script>
     $(function() {
-        var cutiTerpakai = Number($("#cuti_terpakai_edit").val()) || 0;
-
         $("#sisa_cuti_edit").on("input", function() {
             $("#edit_target").val("sisa");
+            var terpakai = Math.max(0, Number($("#cuti_terpakai_edit").val()) || 0);
             var sisa = Math.max(0, Number($(this).val()) || 0);
-            $("#jml_hari_edit").val(cutiTerpakai + sisa);
+            $("#jml_hari_edit").val(terpakai + sisa);
         });
 
         $("#jml_hari_edit").on("input", function() {
             $("#edit_target").val("jatah");
+            var terpakai = Math.max(0, Number($("#cuti_terpakai_edit").val()) || 0);
             var jatah = Math.max(0, Number($(this).val()) || 0);
-            $("#sisa_cuti_edit").val(Math.max(0, jatah - cutiTerpakai));
+            $("#sisa_cuti_edit").val(Math.max(0, jatah - terpakai));
+        });
+
+        $("#cuti_terpakai_edit").on("input", function() {
+            $("#edit_target").val("jatah");
+            var terpakai = Math.max(0, Number($(this).val()) || 0);
+            var jatah = Math.max(0, Number($("#jml_hari_edit").val()) || 0);
+            $("#sisa_cuti_edit").val(Math.max(0, jatah - terpakai));
         });
 
         $("#frmHakCutiEdit").submit(function() {
@@ -102,6 +109,7 @@
             var kode_cuti = $("#kode_cuti_edit").val();
             var tahun = $("#tahun_edit").val();
             var jml_hari = $("#jml_hari_edit").val();
+            var cuti_terpakai = $("#cuti_terpakai_edit").val();
             var sisa_cuti = $("#sisa_cuti_edit").val();
             
             if (nik == "") {
@@ -136,6 +144,16 @@
                     confirmButtonText: 'Ok'
                 }).then((result) => {
                     $("#jml_hari_edit").focus();
+                });
+                return false;
+            } else if (cuti_terpakai === "" || Number(cuti_terpakai) < 0) {
+                Swal.fire({
+                    title: 'Warning!',
+                    text: 'Cuti Terpakai Harus Diisi!',
+                    icon: 'warning',
+                    confirmButtonText: 'Ok'
+                }).then((result) => {
+                    $("#cuti_terpakai_edit").focus();
                 });
                 return false;
             } else if (sisa_cuti === "" || Number(sisa_cuti) < 0) {
